@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brynn v-ball Training</title>
+<meta name="claude:search" content="A phone app of volleyball strength workouts for a home gym. Pick one of five 30 minute workouts and follow the exercises in order, with step-by-step instructions and safety notes, and tap each one off as you go. Includes a heavy bag interval timer (30 seconds on, 1 minute off), cool-down stretches, a sample week, and a list of saved jump and lift results.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#101820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brynn v-ball">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url('fonts/barlow-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url('fonts/barlow-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url('fonts/barlow-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url('fonts/barlow-condensed-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url('fonts/barlow-condensed-latin-700-normal.woff2') format('woff2')}
+/* Layout: one phone column. Dark scoreboard header; home is five dark doors, one per workout. Flat rows on hairlines below. Teal is for actions and the bag timer's "hit" phase. */
+:root{
+  --bg:#f3f4f6; --surface:#ffffff; --ink:#101820; --ink2:#465160; --muted:#5f6b78; --line:#d9dee4; --line2:#bcc4cd;
+  --band:#101820; --band-ink:#ffffff; --band-muted:#a3aebb;
+  --door:#101820; --door-ink:#ffffff; --acc:#0f766e; --acc-ink:#ffffff; --acc-text:#0f766e;
+  --primary:#101820; --primary-ink:#ffffff; --good:#0b7a0b; --warn:#9a4a00; --warn-bg:#fff1e3;
+  --fd:'Barlow Condensed','Arial Narrow',system-ui,sans-serif; --fb:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1317; --surface:#181d23; --ink:#f1f3f5; --ink2:#b7c0ca; --muted:#8e99a5; --line:#262d36; --line2:#3a444f;
+  --band:#181d23; --band-ink:#f1f3f5; --band-muted:#8e99a5;
+  --door:#232b34; --door-ink:#ffffff; --acc:#0f766e; --acc-ink:#ffffff; --acc-text:#2dd4bf;
+  --primary:#f1f3f5; --primary-ink:#101820; --good:#3fbf3f; --warn:#ffb36b; --warn-bg:#2b2116; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1317; --surface:#181d23; --ink:#f1f3f5; --ink2:#b7c0ca; --muted:#8e99a5; --line:#262d36; --line2:#3a444f;
+  --band:#181d23; --band-ink:#f1f3f5; --band-muted:#8e99a5;
+  --door:#232b34; --door-ink:#ffffff; --acc:#0f766e; --acc-ink:#ffffff; --acc-text:#2dd4bf;
+  --primary:#f1f3f5; --primary-ink:#101820; --good:#3fbf3f; --warn:#ffb36b; --warn-bg:#2b2116; color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+h1,h2,h3{font-family:var(--fd);font-weight:700;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+.band{position:sticky;top:0;z-index:5;background:var(--band);color:var(--band-ink);display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;min-height:52px}
+.brand{font-family:var(--fd);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:18px}
+.back{background:none;border:0;color:var(--band-ink);font-family:var(--fd);font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.06em;
+  padding:8px 10px 8px 0;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.back::before{content:"";width:9px;height:9px;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg)}
+main{max-width:640px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:22px}
+
+/* home */
+.lead{font-size:17px;color:var(--ink2)}
+.doors{display:grid;gap:12px}
+.door{display:flex;flex-direction:column;gap:5px;padding:14px 18px 15px;border-radius:12px;text-decoration:none;position:relative;overflow:hidden;background:var(--door);color:var(--door-ink)}
+.door .when{font-family:var(--fd);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:14px;opacity:.8}
+.door b{font-family:var(--fd);font-weight:700;font-size:31px;line-height:.98;text-transform:uppercase;letter-spacing:.01em;max-width:9.5em;text-wrap:balance}
+.door p{font-size:15px;line-height:1.4;max-width:38ch;opacity:.9}
+.door .big{position:absolute;top:0;right:14px;font-family:var(--fd);font-weight:700;font-size:76px;line-height:1;opacity:.16}
+.tools{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.tools a{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600;font-size:17px;min-height:52px}
+.tools a span{font-weight:400;color:var(--muted);font-size:15px;text-align:right}
+.tools a::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(45deg);flex:none;margin-left:10px}
+
+/* headings and lists */
+.head h1{font-size:44px}
+.head p{color:var(--ink2);margin-top:8px;font-size:17px}
+.note{font-size:15px;color:var(--ink2);border-left:3px solid var(--line2);padding-left:12px}
+
+/* workout */
+.sub{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.before{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--ink2)}
+.before b{color:var(--ink);font-weight:600}
+.sec h2{font-size:24px;margin-bottom:10px}
+.sec .secsub{color:var(--ink2);margin:-4px 0 10px;font-size:15px}
+.ex{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.ex>li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:8px}
+.ex-top{display:flex;gap:12px;align-items:flex-start}
+.lab{font-family:var(--fd);font-weight:700;font-size:22px;width:30px;flex:none;color:var(--muted);line-height:1.2}
+.ex-main{flex:1}
+.ex-name{font-weight:600;font-size:18px;line-height:1.25}
+.ex-rx{font-family:var(--fd);font-weight:700;font-size:28px;line-height:1.1;margin-top:2px}
+.ex-rest{font-size:14px;color:var(--muted)}
+.ex-note{font-size:15px;color:var(--ink2)}
+.chk{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid var(--line2);background:transparent;position:relative}
+.chk[aria-pressed="true"]{background:var(--good);border-color:var(--good)}
+.chk[aria-pressed="true"]::after{content:"";position:absolute;left:14px;top:13px;width:15px;height:8px;border-left:3px solid var(--surface);border-bottom:3px solid var(--surface);transform:rotate(-45deg)}
+.ex>li.done .ex-name,.ex>li.done .ex-rx,.ex>li.done .lab{color:var(--muted)}
+.ex>li.done .ex-rx{text-decoration:line-through;text-decoration-thickness:2px}
+.how-btn{align-self:flex-start;margin-left:42px;background:none;border:1px solid var(--line2);border-radius:20px;padding:7px 14px;font-weight:600;font-size:15px;min-height:40px}
+.how{margin-left:42px;display:flex;flex-direction:column;gap:10px;font-size:16px}
+.how ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.how h3{font-family:var(--fb);text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--muted)}
+.how .safe{background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:10px 12px}
+.how .safe h3{color:var(--warn)}
+.btn{height:52px;width:100%;border:0;border-radius:10px;background:var(--primary);color:var(--primary-ink);font-family:var(--fd);font-weight:700;font-size:19px;text-transform:uppercase;letter-spacing:.08em;
+  display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.teal{background:var(--acc);color:var(--acc-ink)}
+.btns{display:flex;flex-direction:column;gap:10px}
+
+/* week */
+.week{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.week a,.week div{display:flex;gap:14px;padding:13px 2px;border-bottom:1px solid var(--line);text-decoration:none;align-items:baseline}
+.week .d{font-family:var(--fd);font-weight:700;font-size:20px;width:44px;flex:none;text-transform:uppercase}
+.week small{display:block;color:var(--muted);font-size:14px}
+
+/* bag timer */
+.clock{border-radius:14px;background:var(--surface);color:var(--ink);padding:22px 16px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.clock.work{background:var(--acc);color:var(--acc-ink)}
+.clock .ph{font-family:var(--fd);font-weight:700;font-size:34px;text-transform:uppercase;letter-spacing:.08em;line-height:1}
+.clock .num{font-family:var(--fd);font-weight:700;font-size:150px;line-height:.95;font-variant-numeric:tabular-nums}
+.clock .rd{font-size:17px;font-weight:600}
+.clock .nx{font-size:15px;opacity:.8;min-height:22px}
+.rounds{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:center;text-align:center}
+.rounds button{height:52px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);font-family:var(--fd);font-weight:700;font-size:26px}
+.rounds b{font-family:var(--fd);font-size:26px}
+.rounds small{display:block;color:var(--muted);font-size:14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cue{background:var(--surface);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.cue h2{font-size:22px}
+
+/* results */
+select,input[type=text],input[type=number]{height:48px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);padding:0 12px;font-size:16px;width:100%}
+.msg{font-size:15px;color:var(--ink2)}
+.res h3{font-size:22px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.res h3 span{font-family:var(--fb);font-size:15px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--acc-text)}
+.res ul{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--line)}
+.res li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.res li b{font-weight:600}
+.res li small{color:var(--muted)}
+.x{background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;min-height:40px;padding:0 4px}
+.addrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px}
+.addrow .btn{width:auto;padding:0 18px;height:48px}
+@media (prefers-reduced-motion:no-preference){.chk{transition:background .15s}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><button class="back" id="back" hidden>Back</button><div class="brand" id="ttl">Brynn v-ball Training</div></header>
+<main id="view"></main>
+<script>
+{
+/* ---------- Exercises ---------- */
+var BAG_SAFE='Gloves on for every round, and keep your wrist straight when you hit. If your wrist bends, punch lighter until it doesn\'t. Hitting shoulder sore from practice? Punch at half power, or skip the bag today.';
+var EX={
+  /* ----- Day 1 ----- */
+  benchJump:{n:'Bench jump',
+    steps:['Push the bench against the rig or a wall so it can\'t slide or tip. Stand a foot away.',
+      'Swing your arms back, then jump up onto the bench as high as you can.',
+      'Land soft and quiet in a quarter squat, knees bent and pointing over your toes.',
+      'Stand up tall, then step down. Never jump down.'],
+    miss:['Loud, stiff landings','Knees caving in when you land','Rushing. Reset before every jump'],
+    swap:'Approach jumps. Outside, or anywhere with a high ceiling, take your hitting approach and jump as high as you can. Same sets and reps.',
+    why:'This is your hitting reach and your block height. Jump first, while your legs are fresh, so every jump is a max jump.'},
+  squat:{n:'Back squat',
+    steps:['Squat inside the rig. Bar on the J-hooks at armpit height.',
+      'Set the safety pins just below where the bar is at the bottom of your squat. Check it with the empty bar first.',
+      'Get under the bar so it sits on the meaty part of your upper back, not your neck. Hands just outside your shoulders.',
+      'Stand it up and take one small step back. Feet shoulder width, toes turned out a little.',
+      'Big breath into your belly and brace. Sit down between your heels until your hip crease is below your knees. Knees go the same way as your toes.',
+      'Drive up hard. Keep your chest high and push flat through your whole foot.'],
+    miss:['Knees caving in','Heels coming off the floor','Only going half way down'],
+    safe:'Never squat without the safety pins set. If you get stuck, sit down, let the bar rest on the pins, and duck out from under it.',
+    swap:'Goblet squat. Hold one 25 lb DB against your chest with both hands and squat the same way. Do 10 reps instead of 6.',
+    why:'Stronger legs push the floor harder. That\'s where a higher jump comes from.'},
+  splitSquat:{n:'Bulgarian split squat',
+    steps:['Stand 2 feet in front of the bench. Put the top of your back foot on the bench.',
+      'Drop straight down until your back knee almost touches the floor.',
+      'Push through your front foot to stand back up. Finish all reps, then switch legs.',
+      'Start with no weight. When all reps are steady, hold a 10 lb DB in each hand, then the 15s, then the 25s.'],
+    miss:['Front knee caving in','Leaning way forward','Wobbling. Slow down until it\'s steady'],
+    why:'Builds balance and strength one leg at a time, so you can control it when you land on one leg.'},
+  calf:{n:'Single-leg calf raise',
+    steps:['Stand on one foot on the edge of a bumper plate, heel hanging off. Hold the rig with one hand.',
+      'Lower your heel as far as it goes, then rise up as high as you can.',
+      'Pause 1 second at the top. Finish all reps, then switch legs.',
+      'Too easy? Hold a DB on the same side as the working leg.'],
+    why:'Your calves and ankles give you the last push on every takeoff.'},
+  kneeRaise:{n:'Hanging knee raise',
+    steps:['Hang from the rig.',
+      'Tighten your core and pull both knees up to your chest.',
+      'Lower them slowly. No swinging.'],
+    swap:'Plank hold for 45 seconds. Belly tight, lower back flat.'},
+  bagFast:{n:'Bag rounds: fast hands',bag:'fast',
+    steps:['Gloves on. Stand an arm\'s length from the bag, one foot a little behind the other, hands up by your cheeks.',
+      'Punch left, right, left, right, straight into the bag at chest height. Don\'t stop for the full 30 seconds.',
+      'Light and fast. This one is about speed, not power.',
+      'Count your punches. Try to beat that number next round.',
+      'Rest 1 minute. Walk around and shake your arms out.'],
+    safe:BAG_SAFE,
+    why:'A rally is a short, all-out burst and then a break. This is the same thing, so you can play the last point as hard as the first. It also gives your legs a rest after leg day.'},
+  /* ----- Day 2 ----- */
+  pullup:{n:'Pull-up',
+    steps:['Hang from the rig, hands just wider than your shoulders, palms facing away.',
+      'Pull your elbows down toward your ribs until your chin is over the bar.',
+      'Lower all the way down every rep. No swinging or kicking.',
+      'Can\'t get 3 yet? Jump up to the top and lower yourself for 5 seconds. Do 4 of those per set.'],
+    why:'The big muscles in your back power your arm swing. A stronger pull is a harder hit.'},
+  chestPress:{n:'Seated chest press',
+    steps:['Set the seat so the handles line up with the middle of your chest.',
+      'Shoulder blades back against the pad, feet flat on the floor.',
+      'Press until your arms are almost straight. Don\'t lock your elbows.',
+      'Lower for 2 seconds.'],
+    swap:'DB bench press on the flat bench with the 25s, same sets and reps.',
+    why:'Builds the front of your body so it stays balanced with all the pulling work.'},
+  ytw:{n:'Y-T-W raise',
+    steps:['Lie face down on the bench with your arms hanging toward the floor. Start with no weight. When that\'s easy, hold a 2.5 lb plate in each hand. The 10 lb dumbbells are too heavy for this one.',
+      'Y: thumbs up, raise your arms up and out at an angle so your body makes a Y. Pause 1 second. Do 5.',
+      'T: raise your arms straight out to the sides and squeeze your shoulder blades together. Pause 1 second. Do 5.',
+      'W: bend your elbows and pull them down and back toward your back pockets, so your arms make a W. Pause 1 second. Do 5.',
+      'That\'s one set. Slow and controlled, no swinging.'],
+    why:'These small muscles in the back of your shoulder are the brakes for your arm after a hard swing. Keeping them strong is what keeps your hitting shoulder healthy.'},
+  dbRow:{n:'One-arm DB row',
+    steps:['One knee and one hand on the bench, back flat. DB in the other hand.',
+      'Pull the DB to your hip, elbow close to your side.',
+      'Lower slowly. Finish all reps, then switch arms.'],
+    miss:['Twisting your body to swing the weight up','Rounding your back']},
+  bagPower:{n:'Bag rounds: power',bag:'power',
+    steps:['Gloves on. Stand an arm\'s length from the bag, one foot behind the other, hands up by your cheeks.',
+      'Throw two punches at a time: a quick one with your front hand, then a hard one with your back hand.',
+      'The power comes from your hips. Turn your hips and shoulders into the back-hand punch and pivot on the ball of your back foot.',
+      'Bring both hands back to your cheeks, reset your feet, and throw the next two. Hard punches, not rushed, for 30 seconds.',
+      'Switch which foot is in front every round, so both sides get the work.'],
+    safe:BAG_SAFE,
+    why:'A hard serve or spike gets its power from your hips and core turning, not just your arm. This trains that same twist, on both sides.'},
+  /* ----- Day 3 ----- */
+  bound:{n:'Lateral bound and stick',
+    steps:['Stand on your right leg. Jump sideways as far as you can to the left.',
+      'Land on your left leg, soft and quiet, and freeze for 2 seconds. Knee over your toes.',
+      'Jump back to the right and stick that one too. Each landing is one rep.'],
+    miss:['Knee caving in on the landing','Hopping around to catch your balance. Shorten the jump until you can stick it'],
+    why:'Side-to-side power gets you to the ball on defense. Sticking each landing on one leg is what protects your knees and ankles.'},
+  rdl:{n:'Romanian deadlift (RDL)',
+    steps:['Take the bar off the J-hooks at hip height. Hands just outside your thighs.',
+      'Knees slightly bent. Push your hips straight back and let the bar slide down your thighs.',
+      'Go until you feel a big stretch in the back of your legs, usually just below your knees. Back stays flat.',
+      'Drive your hips forward to stand up and squeeze your glutes.'],
+    miss:['Rounding your back to reach lower','Bending your knees into a squat'],
+    why:'Builds the back of your legs, which does a big share of the work when you jump.'},
+  hipThrust:{n:'Barbell hip thrust',
+    steps:['Sit on the floor with your upper back against the bench. Roll the bar over your hips, with a towel under it.',
+      'Feet flat, knees bent. Drive your hips up until your body is flat from knees to shoulders.',
+      'Squeeze hard at the top for 2 seconds, then lower.',
+      'Use the same weight as your RDL to start, so you don\'t have to change plates.']},
+  pushPress:{n:'DB push press',
+    steps:['Hold a DB in each hand at your shoulders, palms facing each other. Start with the 15s.',
+      'Dip a few inches by bending your knees. Chest stays up.',
+      'Drive up hard with your legs and use that push to send the DBs straight overhead.',
+      'Lower them back to your shoulders under control and reset.'],
+    miss:['Pressing with just your arms. The legs start it','Leaning back'],
+    why:'Teaches your legs, hips, and arms to fire together, the way a jump and swing do.'},
+  bagMove:{n:'Bag rounds: punch and shuffle',bag:'shuffle',
+    steps:['Gloves on. Face the bag in your defensive ready position: knees bent, weight on the balls of your feet, hands up.',
+      'Throw 4 fast punches.',
+      'Stay low and take 2 quick shuffle steps to the side, around the bag. Don\'t cross your feet.',
+      '4 more punches, then shuffle again. Keep going for the full 30 seconds.',
+      'Circle to the right on rounds 1, 3, and 5. Circle to the left on rounds 2, 4, and 6.',
+      'Bag close to a wall? Shuffle out to one side and back instead of circling.'],
+    safe:BAG_SAFE,
+    why:'Low, quick shuffle steps are the same footwork that gets you to a dig. Doing them tired is what keeps you fast at the end of a long match.'},
+  /* ----- Day 4 ----- */
+  chinup:{n:'Chin-up',
+    steps:['Hang from the rig with your palms facing you, hands shoulder width.',
+      'Pull until your chin is over the bar.',
+      'Lower all the way down every rep. No swinging or kicking.',
+      'Can\'t get 3 yet? Jump up to the top and lower yourself for 5 seconds. Do 4 of those per set.'],
+    why:'Same back muscles as a pull-up, with more help from your arms. Switching the grip keeps your shoulders and elbows happy.'},
+  pushup:{n:'Push-up',
+    steps:['Hands just wider than your shoulders, body in a straight line from head to heels.',
+      'Lower your chest to the floor, elbows about 45 degrees from your sides.',
+      'Push all the way up. Stop the set when you have 2 good ones left.',
+      'Can\'t get 5 good ones? Put your hands on the bench instead of the floor.'],
+    miss:['Hips sagging','Only going half way down']},
+  kneelPress:{n:'Half-kneeling DB press',
+    steps:['Kneel on one knee on a folded mat. Hold a DB at your shoulder on the same side as the knee that\'s down. Start with a 10.',
+      'Squeeze your glutes and keep your ribs down so you don\'t lean back.',
+      'Press straight up until your arm is by your ear.',
+      'Lower slowly. Finish all reps, then switch sides.'],
+    miss:['Leaning back or to the side','Pressing out in front instead of straight up'],
+    why:'Overhead strength for blocking and hitting. Kneeling makes your core do the work of keeping you tall.'},
+  extRot:{n:'Side-lying shoulder rotation',
+    steps:['Lie on your side on the floor. Top elbow bent to 90 degrees and tucked against your ribs, with a small rolled towel between your elbow and your side.',
+      'Hold a 2.5 lb plate in that hand, or nothing at all to start.',
+      'Keeping your elbow on the towel, rotate your forearm up toward the ceiling.',
+      'Lower for 3 seconds. Finish all reps, then switch sides.'],
+    miss:['Elbow lifting off the towel','Going too heavy. This should feel easy at first'],
+    why:'This is your rotator cuff, the small muscles that hold your shoulder together on every swing.'},
+  plank:{n:'Plank hold',
+    steps:['Elbows under your shoulders, body in a straight line from head to heels.',
+      'Belly tight, glutes squeezed, lower back flat. Don\'t let your hips sag or pike up.']},
+  hollow:{n:'Hollow body hold',
+    steps:['Lie on your back and press your lower back into the floor.',
+      'Lift your shoulders and your legs a few inches off the floor, arms reaching past your head.',
+      'Hold it. If your lower back comes off the floor, bend your knees or bring your arms to your sides.']},
+  twist:{n:'Russian twist',
+    steps:['Sit on the floor, knees bent, heels down, leaning back a little with a flat back. Hold a 10 lb DB with both hands.',
+      'Turn your shoulders and tap the DB on the floor next to one hip, then the other.',
+      'Turn your whole chest, not just your arms. Each tap is one rep.'],
+    why:'Twisting strength for serves and hits.'},
+  bagDrop:{n:'Bag rounds: punch and drop',bag:'drop',
+    steps:['Gloves on. Stand an arm\'s length from the bag, hands up.',
+      'Throw 6 fast straight punches.',
+      'Drop down: hands on the floor, kick your feet back, chest to the floor.',
+      'Pop right back up to your feet, hands up, and punch again. Keep going for the full 30 seconds.',
+      'Count how many times you get to the floor, and try to match it every round.'],
+    safe:BAG_SAFE,
+    why:'Getting down to the floor and back on your feet fast is what you do every time you go to the floor for a ball.'},
+  /* ----- Day 5 ----- */
+  benchDrop:{n:'Bench drop and stick',
+    steps:['Push the bench against the rig or a wall. Stand on it.',
+      'Step off. Don\'t jump.',
+      'Land on both feet at the same time in a quarter squat and freeze for 2 seconds.',
+      'Quiet landing, knees bent and pointing over your toes.'],
+    miss:['Loud landings','Knees caving in','One foot landing before the other'],
+    why:'Most volleyball knee and ankle injuries happen on the landing, not the jump. This is practice at landing well.'},
+  broad:{n:'Broad jump and stick',
+    steps:['Feet shoulder width. Swing your arms back.',
+      'Jump out as far as you can.',
+      'Land on both feet and freeze for 2 seconds. No extra steps.',
+      'Walk back and reset before the next one.'],
+    why:'Explosive hips, plus one more chance to practice a soft landing.'},
+  legPress:{n:'Leg press',
+    steps:['Sit with your back and hips flat against the pad. Feet shoulder width in the middle of the platform.',
+      'If it has safety handles, unlock them once you\'ve pushed the weight up.',
+      'Lower the weight until your knees are bent to about 90 degrees. Your hips stay down on the pad.',
+      'Push through your whole foot until your legs are almost straight. Don\'t lock your knees.',
+      'Lock the safeties before you take your feet off.'],
+    miss:['Knees caving in','Hips rolling up off the pad at the bottom','Locking your knees at the top'],
+    why:'Heavy leg work without a bar on your back, so your legs get stronger while your back gets a break at the end of the week.'},
+  stepUp:{n:'Step-up with knee drive',
+    steps:['Put one foot flat on the bench.',
+      'Drive through that foot to stand up on the bench, and bring your other knee up to hip height.',
+      'Lower back down slowly. Don\'t push off the bottom foot to help. Finish all reps, then switch legs.',
+      'Start with no weight. When it\'s steady, hold a 10 lb DB in each hand, then the 15s.'],
+    why:'One-leg strength, the same push you use on the last step of your approach.'},
+  nordic:{n:'Nordic curl',
+    steps:['Kneel on a folded mat in front of the Nordic pad on the rig and lock your heels under it.',
+      'Body straight from knees to head, hands up by your chest.',
+      'Lower yourself forward as slowly as you can, fighting it with the backs of your legs. Keep your hips straight.',
+      'When you can\'t hold it anymore, catch yourself with your hands like a push-up.',
+      'Push off the floor just enough to get back up, and go again.'],
+    miss:['Bending at the hips to make it easier','Dropping fast at the end'],
+    swap:'Leg curl machine, 2 x 12. Lower for 3 seconds each rep.',
+    why:'Strong hamstrings help protect your knees when you land and cut.'},
+  bagBurst:{n:'Bag rounds: fast and easy',bag:'burst',
+    steps:['Gloves on. Stand an arm\'s length from the bag, one foot a little behind the other, hands up.',
+      '10 straight punches as fast as you possibly can.',
+      'Then 10 slow, easy punches to catch your breath.',
+      'Keep switching, 10 fast and 10 easy, for the full 30 seconds.'],
+    safe:BAG_SAFE,
+    why:'A match speeds up and slows down over and over. This teaches you to go all-out, recover quickly, and go again.'}
+};
+
+/* ---------- Bag timer settings ---------- */
+var BAG={
+  fast:{rounds:4,name:'Fast hands',cue:'Left, right, left, right, straight into the bag. Speed, not power. Count your punches.'},
+  power:{rounds:4,name:'Power',cue:'Two punches at a time: quick front hand, hard back hand. Turn your hips. Switch your front foot every round.'},
+  shuffle:{rounds:6,name:'Punch and shuffle',cue:'4 fast punches, 2 low shuffle steps around the bag, repeat. Odd rounds go right, even rounds go left.'},
+  drop:{rounds:4,name:'Punch and drop',cue:'6 fast punches, drop your chest to the floor, pop back up, repeat.'},
+  burst:{rounds:4,name:'Fast and easy',cue:'10 punches as fast as you can, then 10 slow and easy. Keep switching.'}
+};
+var ON=30,OFF=60,READY=20;
+
+/* ---------- Workouts ---------- */
+var HOW_HEAVY='How heavy: pick a weight you could do 2 more reps with. Add 5 lb next time only if all reps had good form.';
+var WORKOUTS=[
+ {id:'day-1',day:'Day 1',when:'Mon',name:'Leg Power & Jump Height',time:'30 min',where:'Home gym',
+  what:'Jumps, squats, and core. This is the one that raises your hitting reach and your block.',
+  before:['Push the bench against the rig or a wall so it can\'t slide.',
+    'Set the safety pins for squats before you load the bar.',
+    'Warm up, 4 minutes: leg swings, hip circles, 10 bodyweight squats, and ankle rolls.',
+    HOW_HEAVY],
+  items:[['A','benchJump','4 x 4','1 min','Land quietly with bent knees. Step down, don\'t jump down'],
+   ['B','squat','3 x 6','90 sec','Warm-up sets first: empty bar x 8, then about half your weight x 5'],
+   ['C1','splitSquat','2 x 8 per leg','','C1, C2, and C3 back to back, then rest'],
+   ['C2','calf','2 x 12 per leg','','Pause at the top'],
+   ['C3','kneeRaise','2 x 12','45 sec'],
+   ['D','bagFast','4 x 30 sec','1 min','Use the bag timer']]},
+ {id:'day-2',day:'Day 2',when:'Tue',name:'Upper Body & Shoulder Health',time:'30 min',where:'Home gym',
+  what:'Pulling, pressing, and the small shoulder muscles that keep your hitting arm strong and pain-free.',
+  before:['Warm up, 4 minutes: arm circles, shoulder turns, a 20 second hang from the rig, and 10 push-ups.',
+    'Exercises with the same letter (A1, A2) are done back to back. Rest after the second one.',
+    HOW_HEAVY],
+  items:[['A1','pullup','3 sets','','Stop each set 1 rep before you fail'],
+   ['A2','chestPress','3 x 8','1 min'],
+   ['B1','ytw','3 x 5 of each letter','','No weight, or 2.5 lb plates'],
+   ['B2','dbRow','3 x 10 per side','1 min','Keep your back flat and pull smooth'],
+   ['C','bagPower','4 x 30 sec','1 min','Use the bag timer']]},
+ {id:'day-3',day:'Day 3',when:'Wed',name:'Full-Body Speed & Quickness',time:'30 min',where:'Home gym',
+  what:'Side-to-side speed, explosive hips, and the big bag session for match stamina.',
+  before:['Clear about 10 feet of floor for the bounds.',
+    'Warm up, 4 minutes: side shuffles, high knees, and hip stretches.',
+    HOW_HEAVY],
+  items:[['A','bound','3 x 5 per side','1 min','Stick every landing for 2 seconds'],
+   ['B','rdl','3 x 8','90 sec','One warm-up set first: empty bar x 8'],
+   ['C1','hipThrust','2 x 10','','Squeeze at the top for 2 seconds. C1 and C2 back to back'],
+   ['C2','pushPress','2 x 8','1 min'],
+   ['D','bagMove','6 x 30 sec','1 min','Use the bag timer. Give 100% every round']]},
+ {id:'day-4',day:'Day 4',when:'Thu',name:'Upper Body Strength & Core',time:'30 min',where:'Home gym',
+  what:'A second upper body day with different moves, plus a core circuit. No jumping, so your legs get a break.',
+  before:['Warm up, 4 minutes: arm circles, shoulder turns, a 20 second hang from the rig, and 10 bodyweight squats.',
+    'Exercises with the same letter (A1, A2) are done back to back. Rest after the last one.',
+    HOW_HEAVY],
+  items:[['A1','chinup','3 sets','','Stop each set 1 rep before you fail'],
+   ['A2','pushup','3 sets','1 min','Stop each set with 2 good ones left'],
+   ['B1','kneelPress','3 x 8 per side','','Start with the 10s'],
+   ['B2','extRot','3 x 12 per side','45 sec','No weight, or a 2.5 lb plate'],
+   ['C1','plank','2 x 45 sec','','C1, C2, and C3 back to back, then rest'],
+   ['C2','hollow','2 x 30 sec',''],
+   ['C3','twist','2 x 15 per side','30 sec'],
+   ['D','bagDrop','4 x 30 sec','1 min','Use the bag timer']]},
+ {id:'day-5',day:'Day 5',when:'Fri',name:'Single-Leg Power & Safe Landings',time:'30 min',where:'Home gym',
+  what:'Landing practice, the leg press, and one-leg strength. A different kind of leg day from Day 1.',
+  before:['Push the bench against the rig or a wall so it can\'t slide. Clear about 10 feet of floor for the broad jumps.',
+    'Warm up, 4 minutes: leg swings, hip circles, 10 bodyweight squats, and 15 small, quick hops on the balls of your feet.',
+    HOW_HEAVY],
+  items:[['A','benchDrop','3 x 4','45 sec','Step off, land quiet, freeze for 2 seconds'],
+   ['B','broad','3 x 3','1 min','Stick every landing'],
+   ['C','legPress','3 x 10','90 sec','One light warm-up set of 10 first'],
+   ['D1','stepUp','2 x 8 per leg','','D1 and D2 back to back'],
+   ['D2','nordic','2 x 4','1 min','Lower as slowly as you can'],
+   ['E','bagBurst','4 x 30 sec','1 min','Use the bag timer']]}
+];
+var WEEK=[['Mon','Day 1: Leg Power & Jump Height','day-1'],['Tue','Day 2: Upper Body & Shoulder Health','day-2'],
+  ['Wed','Day 3: Full-Body Speed & Quickness','day-3'],['Thu','Day 4: Upper Body Strength & Core','day-4'],
+  ['Fri','Day 5: Single-Leg Power & Safe Landings','day-5'],['Sat','Practice, tournament, or recovery','recovery','Stretch and roll out'],
+  ['Sun','Rest','','Full rest and plenty of water']];
+var RESULTS=[['Vertical jump','in'],['Broad jump','in'],['Pull-ups','reps'],['Back squat','lb'],['RDL','lb'],['Hip thrust','lb'],['Leg press','lb']];
+var STRETCH=[['Crossover shoulder stretch','Pull one arm across your chest to loosen up your hitting shoulder. Do both sides.'],
+  ['Standing quad and hip stretch','Stand on one leg and pull your other heel toward your glutes. This relaxes your jumping muscles.'],
+  ['Hamstring reach','Sit or stand and hinge at your hips to stretch the backs of your legs.'],
+  ['Child\'s pose and lat stretch','Kneel, sit back on your heels, and reach your arms forward to open up your upper back and shoulders.']];
+var ROLL=[['Calves and Achilles','Roll slowly from your ankle to your knee. This takes care of your Achilles after all the jumping.'],
+  ['Upper back','Lie back over the roller at the middle of your back and let your spine arch over it. This helps you reach back for a big swing.'],
+  ['Glutes and side of your hips','Roll the side and back of your hips. This helps your knees track straight when you land.']];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const byId=id=>WORKOUTS.find(w=>w.id===id);
+let checks=load('bv.checks.v1',{}),results=load('bv.results.v1',[]);
+const view=$('#view'),back=$('#back'),ttl=$('#ttl');
+const APP='Brynn v-ball Training';
+let cameFrom=null,bagStop=null;
+
+/* ---------- screens ---------- */
+function home(){
+  return '<p class="lead">Your coach\'s strength program, set up for the home gym and the heavy bag. Five workouts, one for each weekday, 30 minutes each.</p>'+
+    '<section class="doors">'+WORKOUTS.map((w,i)=>'<a class="door" href="#'+w.id+'"><span class="big" aria-hidden="true">'+(i+1)+'</span><span class="when">'+w.day+' · '+w.when+' · '+w.time+'</span><b>'+esc(w.name)+'</b><p>'+esc(w.what)+'</p></a>').join('')+
+    '</section><nav class="tools">'+
+    '<a href="#week">Sample week<span>What to do each day</span></a>'+
+    '<a href="#bag">Bag timer<span>30 seconds on, 1 minute off</span></a>'+
+    '<a href="#recovery">Recovery<span>Stretches and rolling out</span></a>'+
+    '<a href="#results">My results<span>'+(results.length?results.length+' saved':'Your jumps and lifts')+'</span></a></nav>';
+}
+function howHtml(e){
+  let h='<div class="how" hidden><ol>'+e.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>';
+  if(e.safe)h+='<div class="safe"><h3>Safety</h3><p>'+esc(e.safe)+'</p></div>';
+  if(e.miss)h+='<div><h3>Watch out for</h3><p>'+e.miss.map(esc).join('. ')+'.</p></div>';
+  if(e.swap)h+='<div><h3>Swap</h3><p>'+esc(e.swap)+'</p></div>';
+  if(e.why)h+='<div><h3>Why it matters</h3><p>'+esc(e.why)+'</p></div>';
+  return h+'</div>';
+}
+function workout(w){
+  const done=checks[w.id]||{};let bag=null;
+  let h='<section class="head"><div class="sub">'+w.day+' · '+w.when+' · '+w.time+' · '+w.where+'</div><h1>'+esc(w.name)+'</h1><p>'+esc(w.what)+'</p></section>';
+  h+='<section class="sec"><h2>Before you start</h2><ul class="before">'+w.before.map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul></section>';
+  h+='<section class="sec"><h2>The workout</h2><ol class="ex">'+w.items.map(it=>{
+    const e=EX[it[1]],k=it[0],d=!!done[k];if(e.bag)bag=e.bag;
+    return '<li class="'+(d?'done':'')+'" data-k="'+k+'"><div class="ex-top"><span class="lab">'+k+'</span><div class="ex-main"><div class="ex-name">'+esc(e.n)+'</div><div class="ex-rx">'+esc(it[2])+'</div>'+
+      (it[3]?'<div class="ex-rest">Rest '+esc(it[3])+'</div>':'')+(it[4]?'<div class="ex-note">'+esc(it[4])+'</div>':'')+'</div>'+
+      '<button class="chk" data-chk="'+k+'" aria-pressed="'+d+'" aria-label="'+esc(e.n)+(d?', done. Tap to undo':', mark done')+'"></button></div>'+
+      '<button class="how-btn" data-how aria-expanded="false">How to do it</button>'+howHtml(e)+'</li>';
+  }).join('')+'</ol></section>';
+  h+='<div class="btns">';
+  if(bag)h+='<a class="btn teal" href="#bag-'+bag+'">Start the bag timer</a>';
+  h+='<a class="btn ghost" href="#recovery">Cool-down stretches</a>';
+  if(Object.keys(done).length)h+='<button class="btn ghost" data-clear="'+w.id+'">Clear the checkmarks</button>';
+  return h+'</div>';
+}
+function week(){
+  return '<section class="head"><h1>Sample week</h1><p>Five workouts, Monday to Friday. Leg days and upper body days take turns, so nothing gets worked hard two days in a row.</p></section>'+
+    '<div class="week">'+WEEK.map(r=>(r[2]?'<a href="#'+r[2]+'">':'<div>')+'<span class="d">'+r[0]+'</span><span>'+esc(r[1])+(r[3]?'<small>'+esc(r[3])+'</small>':'')+'</span>'+(r[2]?'</a>':'</div>')).join('')+'</div>'+
+    '<ul class="before"><li>Missed a day? Skip it and do today\'s workout. Don\'t double up.</li><li>Tournament on Saturday? Skip Day 5 that week so your legs are fresh.</li><li>Stretch after every workout and every practice.</li></ul>';
+}
+function recovery(){
+  const li=L=>'<ul class="before">'+L.map(r=>'<li><b>'+esc(r[0])+'.</b> '+esc(r[1])+'</li>').join('')+'</ul>';
+  return '<section class="head"><h1>Recovery</h1><p>Recovery matters as much as the workouts. Stretching and rolling out help your muscles bounce back faster and keep your shoulder, knees, and ankles ready for game day.</p></section>'+
+    '<section class="sec"><h2>After every workout or practice</h2><p class="secsub">5 to 10 minutes, while your muscles are still warm. Hold each stretch for 20 to 30 seconds. No bouncing.</p>'+li(STRETCH)+'</section>'+
+    '<section class="sec"><h2>Roll out</h2><p class="secsub">A few times a week, 10 to 15 minutes with a foam roller or a massage ball. Weekends and after practice are good times. Go slow and stay on the tight spots.</p>'+li(ROLL)+'</section>';
+}
+function bagView(v){
+  const b=BAG[v];
+  return '<section class="head"><h1>Bag timer</h1><p>'+ON+' seconds on the bag, '+(OFF/60)+' minute off. Tap Start, then get your gloves on. You get '+READY+' seconds before round 1.</p></section>'+
+    (b?'<section class="cue"><h2>'+esc(b.name)+'</h2><p>'+esc(b.cue)+'</p></section>':'')+
+    '<div class="clock" id="clock" role="timer" aria-live="off"><div class="ph" id="ph">Ready?</div><div class="num" id="num">'+ON+'</div><div class="rd" id="rd"></div><div class="nx" id="nx"></div></div>'+
+    '<div class="rounds" id="rsel"><button id="rminus" aria-label="One less round">-</button><div><b id="rcount"></b><small id="rtotal"></small></div><button id="rplus" aria-label="One more round">+</button></div>'+
+    '<div class="btns"><button class="btn teal" id="bstart">Start</button><div class="two" id="brun" hidden><button class="btn" id="bpause">Pause</button><button class="btn ghost" id="breset">Reset</button></div></div>'+
+    '<p class="msg">The timer beeps for the last 3 seconds of every round and every rest. If your phone is on silent, watch the color: teal means hit.</p>';
+}
+function resultsView(){
+  let h='<section class="head"><h1>My results</h1><p>Your best is marked for each one. Test your jumps about once a month, at the start of a workout when your legs are fresh.</p></section>';
+  h+='<div class="addrow"><select id="aev" aria-label="Result type">'+RESULTS.map(r=>'<option value="'+r[0]+'">'+r[0]+' ('+r[1]+')</option>').join('')+'</select><input type="number" id="aval" inputmode="decimal" step="0.5" placeholder="Result" aria-label="Result"><button class="btn" id="aadd">Add</button></div>';
+  const has=RESULTS.filter(r=>results.some(x=>x.ev===r[0]));
+  if(!has.length)h+='<p class="msg">Nothing saved yet. Add a jump, your pull-ups, or the weight you used on a lift, and it shows up here with the date.</p>';
+  has.forEach(r=>{
+    const L=results.filter(x=>x.ev===r[0]).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
+    const bestV=Math.max(...L.map(x=>x.v));
+    h+='<section class="res"><h3>'+r[0]+'<span>Best '+fmtR(r,bestV)+'</span></h3><ul>'+L.map(x=>'<li><span><b>'+fmtR(r,x.v)+'</b>'+(x.v===bestV?' <small>best</small>':'')+'</span><span><small>'+x.d+'</small><button class="x" data-del="'+x.id+'">Delete</button></span></li>').join('')+'</ul></section>';
+  });
+  return h;
+}
+const fmtR=(r,v)=>v+' '+r[1];
+
+/* ---------- router ---------- */
+function route(){
+  if(bagStop){bagStop();bagStop=null}
+  const id=(location.hash||'').slice(1)||'home',w=byId(id);
+  let h,parent=null,title=APP,bagKey=null;
+  if(w){h=workout(w);parent='home';title=w.day;cameFrom=w.id}
+  else if(id==='week'){h=week();parent='home';cameFrom='week'}
+  else if(id==='recovery'){h=recovery();parent=cameFrom||'home'}
+  else if(id==='results'){h=resultsView();parent='home';cameFrom=null}
+  else if(id==='bag'||id.indexOf('bag-')===0){bagKey=id.slice(4);if(!BAG[bagKey])bagKey='';h=bagView(bagKey);parent=cameFrom||'home';title='Bag timer'}
+  else{h=home();cameFrom=null}
+  view.innerHTML=h;ttl.textContent=title;back.hidden=!parent;back.dataset.to=parent||'';
+  if(bagKey!==null)bindBag(bagKey);
+}
+back.addEventListener('click',()=>{location.hash=back.dataset.to==='home'?'':back.dataset.to});
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+
+/* ---------- clicks ---------- */
+view.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  const id=(location.hash||'').slice(1);
+  if(b.dataset.chk){const c=checks[id]||(checks[id]={}),k=b.dataset.chk;if(c[k])delete c[k];else c[k]=1;save('bv.checks.v1',checks);
+    const li=b.closest('li'),d=!!c[k];li.classList.toggle('done',d);b.setAttribute('aria-pressed',d);}
+  else if('how' in b.dataset){const p=b.nextElementSibling;p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));b.textContent=p.hidden?'How to do it':'Hide how-to'}
+  else if(b.dataset.clear){delete checks[b.dataset.clear];save('bv.checks.v1',checks);route()}
+  else if(b.dataset.del){results=results.filter(x=>String(x.id)!==b.dataset.del);save('bv.results.v1',results);route()}
+  else if(b.id==='aadd'){const v=parseFloat(String($('#aval').value).replace(',','.'));if(!(v>0))return;
+    const ev2=$('#aev').value;results.push({id:Date.now(),ev:ev2,v:Math.round(v*100)/100,d:today()});save('bv.results.v1',results);route();$('#aev').value=ev2}
+});
+
+/* ---------- bag timer ---------- */
+function bindBag(key){
+  const clock=$('#clock'),ph=$('#ph'),num=$('#num'),rd=$('#rd'),nx=$('#nx');
+  let rounds=key?BAG[key].rounds:4,seq=[],i=-1,endAt=0,leftMs=0,tick=null,paused=false,ac=null,lock=null,lastBeep=0;
+  const beep=(f,d,at)=>{if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(at||0);o.type='square';o.frequency.value=f;o.connect(g);g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.03)}catch(e){}};
+  const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+  const wake=async()=>{try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){}};
+  const unwake=()=>{try{lock&&lock.release()}catch(e){}lock=null};
+  const fmtTotal=()=>{const s=rounds*ON+(rounds-1)*OFF;return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' total'};
+  const idle=()=>{clock.className='clock';ph.textContent='Ready?';num.textContent=ON;rd.textContent=rounds+' rounds';nx.textContent='';
+    $('#rcount').textContent=rounds+' rounds';$('#rtotal').textContent=fmtTotal();$('#rsel').hidden=false;$('#bstart').hidden=false;$('#brun').hidden=true;$('#bpause').textContent='Pause'};
+  const paint=()=>{const s=seq[i],left=Math.max(0,Math.ceil((paused?leftMs:endAt-Date.now())/1000));
+    clock.className='clock'+(s[0]==='work'?' work':'');
+    ph.textContent=paused?'Paused':s[0]==='work'?'Hit':s[0]==='rest'?'Rest':'Get ready';num.textContent=left;
+    rd.textContent=s[0]==='ready'?rounds+' rounds':'Round '+s[2]+' of '+rounds;
+    nx.textContent=s[0]==='ready'?'Gloves on':s[0]==='rest'?'Next: round '+(s[2]+1):s[2]===rounds?'Last round':'';
+    return left};
+  const enter=()=>{const s=seq[i];lastBeep=0;if(s[0]==='work'){beep(1320,.6);buzz(400)}else if(s[0]==='rest'){beep(520,.25);beep(520,.25,.35);buzz([150,100,150])}};
+  const finish=()=>{clearInterval(tick);tick=null;unwake();beep(1320,.2);beep(1320,.2,.3);beep(1320,.6,.6);buzz([200,100,200,100,400]);
+    clock.className='clock';ph.textContent='Done';num.textContent=rounds;rd.textContent=rounds===1?'round finished':'rounds finished';nx.textContent='Shake your arms out and get some water';
+    $('#brun').hidden=true;$('#bstart').hidden=false;$('#bstart').textContent='Go again';$('#rsel').hidden=false;i=-1};
+  const step=()=>{if(paused||i<0)return;
+    while(i>=0&&Date.now()>=endAt){if(i===seq.length-1){finish();return}i++;endAt+=seq[i][1]*1000;enter()}
+    const left=paint();if(left<=3&&left>=1&&lastBeep!==left){lastBeep=left;beep(880,.12)}};
+  const start=()=>{try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!ac)ac=new AC();if(ac.state==='suspended')ac.resume()}}catch(e){ac=null}
+    seq=[['ready',READY,0]];for(let r=1;r<=rounds;r++){seq.push(['work',ON,r]);if(r<rounds)seq.push(['rest',OFF,r])}
+    i=0;paused=false;endAt=Date.now()+READY*1000;lastBeep=0;wake();
+    $('#rsel').hidden=true;$('#bstart').hidden=true;$('#bstart').textContent='Start';$('#brun').hidden=false;$('#bpause').textContent='Pause';
+    clearInterval(tick);tick=setInterval(step,100);paint()};
+  $('#bstart').addEventListener('click',start);
+  $('#bpause').addEventListener('click',()=>{if(i<0)return;if(paused){paused=false;endAt=Date.now()+leftMs;wake();$('#bpause').textContent='Pause'}else{paused=true;leftMs=Math.max(0,endAt-Date.now());unwake();$('#bpause').textContent='Resume'}paint()});
+  $('#breset').addEventListener('click',()=>{clearInterval(tick);tick=null;i=-1;paused=false;unwake();idle()});
+  $('#rminus').addEventListener('click',()=>{if(i<0&&rounds>1){rounds--;$('#bstart').textContent='Start';idle()}});
+  $('#rplus').addEventListener('click',()=>{if(i<0&&rounds<12){rounds++;$('#bstart').textContent='Start';idle()}});
+  const vis=()=>{if(document.visibilityState==='visible'&&i>=0&&!paused){wake();step()}};
+  document.addEventListener('visibilitychange',vis);
+  bagStop=()=>{clearInterval(tick);tick=null;i=-1;unwake();document.removeEventListener('visibilitychange',vis);try{ac&&ac.close()}catch(e){}ac=null};
+  idle();
+}
+
+route();
+/* Keep a half-typed result if the page reloads for an update. */
+try{const hot=window.claude&&window.claude.hot;if(hot){hot.snapshot(()=>({v:($('#aval')||{}).value||'',e:($('#aev')||{}).value||''}));
+  hot.ready(d=>{if(d&&d.v&&$('#aval')){$('#aval').value=d.v;if(d.e)$('#aev').value=d.e}})}}catch(e){}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
